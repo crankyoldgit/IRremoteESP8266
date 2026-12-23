@@ -1073,10 +1073,11 @@ void IRac::daikin200(IRDaikin200 *ac,
                      const bool quiet, const bool turbo) {
   ac->begin();
   ac->setPower(on);
-  ac->setMode(ac->convertMode(mode));
   ac->setTemp(degrees);
+  // Fan and Dry modes clear the temperature field in the transmitted frame.
+  ac->setMode(ac->convertMode(mode));
   ac->setFan(ac->convertFan(fan));
-  ac->setSwingVertical((int8_t)swingv >= 0);
+  ac->setSwingVPosition(ac->convertSwingV(swingv));
   ac->setSwingHorizontal((int8_t)swingh >= 0);
   ac->setQuiet(quiet);
   ac->setPowerful(turbo);

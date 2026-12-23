@@ -1633,12 +1633,23 @@ uint8_t IRDaikin200::convertMode(const stdAc::opmode_t mode) {
   }
 }
 
+/// Convert a native Daikin 200 mode into a common mode.
+stdAc::opmode_t IRDaikin200::toCommonMode(const uint8_t mode) {
+  switch (mode) {
+  case kDaikin200Cool: return stdAc::opmode_t::kCool;
+  case kDaikin200Heat: return stdAc::opmode_t::kHeat;
+  case kDaikin200Dry: return stdAc::opmode_t::kDry;
+  case kDaikin200Fan: return stdAc::opmode_t::kFan;
+  default: return stdAc::opmode_t::kAuto;
+  }
+}
+
 /// Set the temperature.
 /// @param[in] temp The temperature in degrees celsius.
 void IRDaikin200::setTemp(const uint8_t temp) {
-  uint8_t degrees = std::max(temp, kDaikinMinTemp);
-  degrees = std::min(degrees, kDaikinMaxTemp);
-  _.Temp = (degrees - 9) * 2;  // your formula
+  uint8_t degrees = std::max(temp, kDaikin200MinTemp);
+  degrees = std::min(degrees, kDaikin200MaxTemp);
+  _.Temp = (degrees - 9) * 2;
 }
 
 /// Get the current temperature setting.
@@ -1663,8 +1674,9 @@ uint8_t IRDaikin200::getFan(void) const { return _.Fan; }
 uint8_t IRDaikin200::convertFan(const stdAc::fanspeed_t speed) {
   switch (speed) {
   case stdAc::fanspeed_t::kMin:
-    return kDaikin200FanSpeed1;
   case stdAc::fanspeed_t::kLow:
+    return kDaikin200FanSpeed1;
+  case stdAc::fanspeed_t::kMediumHigh:
     return kDaikin200FanSpeed2;
   case stdAc::fanspeed_t::kMedium:
     return kDaikin200FanSpeed3;
@@ -1674,6 +1686,18 @@ uint8_t IRDaikin200::convertFan(const stdAc::fanspeed_t speed) {
     return kDaikin200FanSpeed5;
   default:
     return kDaikin200FanAuto;
+  }
+}
+
+/// Convert a native Daikin 200 fan speed into a common speed.
+stdAc::fanspeed_t IRDaikin200::toCommonFanSpeed(const uint8_t speed) {
+  switch (speed) {
+  case kDaikin200FanSpeed1: return stdAc::fanspeed_t::kLow;
+  case kDaikin200FanSpeed2: return stdAc::fanspeed_t::kMediumHigh;
+  case kDaikin200FanSpeed3: return stdAc::fanspeed_t::kMedium;
+  case kDaikin200FanSpeed4: return stdAc::fanspeed_t::kHigh;
+  case kDaikin200FanSpeed5: return stdAc::fanspeed_t::kMax;
+  default: return stdAc::fanspeed_t::kAuto;
   }
 }
 
@@ -1706,6 +1730,19 @@ void IRDaikin200::setSwingVPosition(const uint8_t position) {
 
 uint8_t IRDaikin200::getSwingVPosition(void) const { return _.Swing; }
 
+/// Convert a common vertical swing position into a native setting.
+uint8_t IRDaikin200::convertSwingV(const stdAc::swingv_t position) {
+  switch (position) {
+  case stdAc::swingv_t::kAuto: return kDaikin200SwingAuto;
+  case stdAc::swingv_t::kHighest: return kDaikin200SwingPos1;
+  case stdAc::swingv_t::kHigh: return kDaikin200SwingPos2;
+  case stdAc::swingv_t::kMiddle: return kDaikin200SwingPos3;
+  case stdAc::swingv_t::kLow: return kDaikin200SwingPos4;
+  case stdAc::swingv_t::kLowest: return kDaikin200SwingPos5;
+  default: return kDaikin200SwingOff;
+  }
+}
+
 /// Set the Horizontal Swing mode of the A/C.
 /// @param[in] on true, the setting is on. false, the setting is off.
 void IRDaikin200::setSwingHorizontal(const bool on) {
@@ -1718,17 +1755,12 @@ bool IRDaikin200::getSwingHorizontal(void) const { return false; }
 /// Set the Quiet mode of the A/C.
 /// @param[in] on true, the setting is on. false, the setting is off.
 void IRDaikin200::setQuiet(const bool on) {
-  if (on) {
-    setFan(kDaikinFanQuiet);
-    setPowerful(false);
-  } else if (getFan() == kDaikinFanQuiet) {
-    setFan(kDaikinFanAuto);
-  }
+  (void)on;  // Quiet control has not been identified for Daikin 200.
 }
 
 /// Get the Quiet mode status of the A/C.
 /// @return true, the setting is on. false, the setting is off.
-bool IRDaikin200::getQuiet(void) const { return getFan() == kDaikinFanQuiet; }
+bool IRDaikin200::getQuiet(void) const { return false; }
 
 /// Set the Powerful (Turbo) mode of the A/C.
 /// @param[in] on true, the setting is on. false, the setting is off.
@@ -1792,13 +1824,14 @@ stdAc::state_t IRDaikin200::toCommon(void) const {
   result.protocol = decode_type_t::DAIKIN200;
   result.model = -1;
   result.power = _.Power;
-  result.mode = IRDaikinESP::toCommonMode(_.Mode);  // fix this too
+  result.mode = toCommonMode(_.Mode);
   result.celsius = true;
   result.degrees = getTemp();
-  result.fanspeed = IRDaikinESP::toCommonFanSpeed(getFan());
+  result.fanspeed = toCommonFanSpeed(getFan());
   // Map swing positions to swingv_t
   switch (_.Swing) {
   case kDaikin200SwingAuto:
+  case kDaikin200SwingWide:
     result.swingv = stdAc::swingv_t::kAuto;
     break;
   case kDaikin200SwingPos1:

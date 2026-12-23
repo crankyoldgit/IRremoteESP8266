@@ -366,6 +366,9 @@ const uint8_t kDaikin200FanSpeed5 = 0x5;
 const uint8_t kDaikin200FanMin = kDaikin200FanSpeed1;
 const uint8_t kDaikin200FanMax = kDaikin200FanSpeed5;
 
+const uint8_t kDaikin200MinTemp = 10;  // Celsius.
+const uint8_t kDaikin200MaxTemp = 36;  // Celsius.
+
 // Swing/direction (lower nibble of byte 18)
 const uint8_t kDaikin200SwingAuto = 0xF;  // continuous swing
 const uint8_t kDaikin200SwingWide = 0x7;  // all directions / wide
@@ -1287,13 +1290,16 @@ class IRDaikin200 {
   void setMode(const uint8_t mode);
   uint8_t getMode(void) const;
   static uint8_t convertMode(const stdAc::opmode_t mode);
+  static stdAc::opmode_t toCommonMode(const uint8_t mode);
   void setFan(const uint8_t fan);
   uint8_t getFan(void) const;
   static uint8_t convertFan(const stdAc::fanspeed_t speed);
+  static stdAc::fanspeed_t toCommonFanSpeed(const uint8_t speed);
   void setSwingVertical(const bool on);
   bool getSwingVertical(void) const;
-  void setSwingVPosition(const uint8_t position);  // ADD THIS
-  uint8_t getSwingVPosition(void) const;           // ADD THIS
+  void setSwingVPosition(const uint8_t position);
+  uint8_t getSwingVPosition(void) const;
+  static uint8_t convertSwingV(const stdAc::swingv_t position);
   void setSwingHorizontal(const bool on);
   bool getSwingHorizontal(void) const;
   void setQuiet(const bool on);

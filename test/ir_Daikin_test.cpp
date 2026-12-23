@@ -4016,6 +4016,86 @@ TEST(TestDecodeDaikin200, SyntheticExample) {
       IRAcUtils::resultAcToString(&irsend.capture));
 }
 
+TEST(TestDecodeDaikin200, CommonStateRoundTrip) {
+  IRrecv irrecv(kGpioUnused);
+  IRac irac(kGpioUnused);
+  const stdAc::opmode_t modes[] = {stdAc::opmode_t::kCool,
+                                    stdAc::opmode_t::kHeat};
+  const uint8_t native_modes[] = {kDaikin200Cool, kDaikin200Heat};
+  for (uint8_t i = 0; i < 2; i++) {
+    IRDaikin200 ac(kGpioUnused);
+    irac.daikin200(&ac, true, modes[i], 24, stdAc::fanspeed_t::kLow,
+                   stdAc::swingv_t::kAuto, stdAc::swingh_t::kOff,
+                   false, false);
+    EXPECT_EQ(native_modes[i], ac.getMode());
+    EXPECT_EQ(kDaikin200FanSpeed1, ac.getFan());
+    EXPECT_EQ(kDaikin200SwingAuto, ac.getSwingVPosition());
+    ac._irsend.makeDecodeResult();
+    ASSERT_TRUE(irrecv.decode(&ac._irsend.capture));
+    stdAc::state_t result;
+    ASSERT_TRUE(IRAcUtils::decodeToState(&ac._irsend.capture, &result));
+    EXPECT_EQ(decode_type_t::DAIKIN200, result.protocol);
+    EXPECT_TRUE(result.power);
+    EXPECT_EQ(modes[i], result.mode);
+    EXPECT_EQ(24, result.degrees);
+    EXPECT_EQ(stdAc::fanspeed_t::kLow, result.fanspeed);
+    EXPECT_EQ(stdAc::swingv_t::kAuto, result.swingv);
+  }
+}
+
+TEST(TestDecodeDaikin200, FanAndDryCommonStateRoundTrip) {
+  const uint8_t fanState[kDaikin200StateLength] = {
+      0x11, 0xDA, 0x17, 0x48, 0x04, 0x00, 0x4E,
+      0x11, 0xDA, 0x17, 0x48, 0x00, 0x63, 0x04, 0x01, 0x00,
+      0x00, 0x00, 0x2F, 0x00, 0x20, 0x00, 0x00, 0x00, 0x01};
+  const uint8_t dryState[kDaikin200StateLength] = {
+      0x11, 0xDA, 0x17, 0x48, 0x04, 0x00, 0x4E,
+      0x11, 0xDA, 0x17, 0x48, 0x00, 0x23, 0x04, 0x71, 0x00,
+      0x00, 0x00, 0x0F, 0x00, 0x20, 0x00, 0x00, 0x00, 0x11};
+  const uint8_t* states[] = {fanState, dryState};
+  const stdAc::opmode_t modes[] = {stdAc::opmode_t::kFan,
+                                    stdAc::opmode_t::kDry};
+  const stdAc::fanspeed_t fans[] = {stdAc::fanspeed_t::kMediumHigh,
+                                     stdAc::fanspeed_t::kAuto};
+  const uint8_t message_types[] = {kDaikin200MsgTypeFan,
+                                   kDaikin200MsgTypeDry};
+  IRac irac(kGpioUnused);
+  for (uint8_t i = 0; i < 2; i++) {
+    IRDaikin200 received(kGpioUnused);
+    received.setRaw(states[i]);
+    const stdAc::state_t common = received.toCommon();
+    EXPECT_EQ(modes[i], common.mode);
+    EXPECT_EQ(fans[i], common.fanspeed);
+    IRDaikin200 sent(kGpioUnused);
+    irac.daikin200(&sent, common.power, common.mode, common.degrees,
+                   common.fanspeed, common.swingv, common.swingh,
+                   common.quiet, common.turbo);
+    EXPECT_EQ(received.getMode(), sent.getMode());
+    EXPECT_EQ(received.getFan(), sent.getFan());
+    EXPECT_EQ(message_types[i], sent.getRaw()[12]);
+    EXPECT_EQ(0, sent.getRaw()[17]);
+  }
+}
+
+TEST(TestDecodeDaikin200, TemperatureRange) {
+  IRDaikin200 ac(kGpioUnused);
+  ac.setTemp(9);
+  EXPECT_EQ(10, ac.getTemp());
+  ac.setTemp(36);
+  EXPECT_EQ(36, ac.getTemp());
+  EXPECT_EQ((36 - 9) * 2, ac.getRaw()[17]);
+  ac.setTemp(37);
+  EXPECT_EQ(36, ac.getTemp());
+}
+
+TEST(TestDecodeDaikin200, UnsupportedQuietKeepsFanSpeed) {
+  IRDaikin200 ac(kGpioUnused);
+  ac.setFan(kDaikin200FanSpeed2);
+  ac.setQuiet(true);
+  EXPECT_EQ(kDaikin200FanSpeed2, ac.getFan());
+  EXPECT_FALSE(ac.getQuiet());
+}
+
 /// https://github.com/crankyoldgit/IRremoteESP8266/issues/1829#issuecomment-1173077011
 TEST(TestDecodeDaikin312, RealExample) {
   IRsendTest irsend(kGpioUnused);
