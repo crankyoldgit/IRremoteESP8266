@@ -441,7 +441,7 @@ stdAc::state_t IRToshibaAC::toCommon(const stdAc::state_t *prev) const {
       result.swingv = stdAc::swingv_t::kAuto;
       break;
     case kToshibaAcSwingToggle:
-      if (prev->swingv != stdAc::swingv_t::kOff)
+      if (result.swingv != stdAc::swingv_t::kOff)  // `prev` may be NULL.
         result.swingv = stdAc::swingv_t::kOff;
       else
         result.swingv = stdAc::swingv_t::kAuto;
