@@ -4,10 +4,17 @@
 /// @brief Support for the Eufy robot vacuum IR protocol.
 
 // Supports:
-//   Brand: Eufy,  Model: RoboVac 11 (T2102) Robot Vacuum
+//   Brand: Eufy,  Model: RoboVac 11 (T2102) Robot Vacuum (Untested)
 //   Brand: Coredy,  Model: R3500 Robot Vacuum
 //   Brand: Coredy,  Model: Y3B4A2 Remote
+//   Brand: Ecovacs,  Model: Deebot N79 Robot Vacuum (Untested)
+//   Brand: Ecovacs,  Model: Deebot N79S Robot Vacuum (Untested)
+//   Brand: Ecovacs,  Model: Deebot M81 Pro Robot Vacuum (Untested)
+//   Brand: Ecovacs,  Model: RC1507 Remote (Untested)
+//   Brand: amarey,  Model: A800 Robot Vacuum (Untested)
 
+// Logitech Harmony's database calls this format "Eufy 40 Bit".
+//
 // A 40-bit message, most significant bit first:
 //   byte 0: 0x68 (fixed)
 //   byte 1: command
@@ -33,18 +40,24 @@
 // 0xB3      Down                           Reverse (a short distance).
 // 0xC6      Left                           Rotate left in place.
 // 0xD5      Right                          Rotate right in place.
-// 0xF0      Start/Pause                    Pause a clean.
+// 0xF0      Start/Pause                    Stop a clean. It doesn't start or
+//                                          resume one.
+// 0xF5      (Not on this remote)           Start a clean. During a clean, stop
+//                                          and start again.
 //
 // Checksum: the decoder doesn't verify it. The Coredy remote's MAX button
 // sends the hour, minute and checksum bytes left over from the previous
 // button, so its checksum is usually wrong (e.g. 0x681E00007A after Spot),
-// and the robot accepts any checksum. Rejecting such messages would make
+// and the robot still acts on it. Rejecting such messages would make almost
 // every real MAX press undecodable. The fixed first byte and the length are
 // still checked. `encodeEufy()` always computes a correct checksum.
 //
-// The Eufy RoboVac 11's codes are the same as the Coredy's for every button
-// they share (Flipper-IRDB: Vacuum_Cleaners/Eufy/Robovac_11.ir), except its
-// "Max" button, which uses command 0x13.
+// Only the Coredy has been tested. The other models are listed because their
+// codes in these databases use the same format and commands:
+//   Flipper-IRDB:     Eufy RoboVac 11, Ecovacs RC1507.
+//   Logitech Harmony: Eufy RoboVac 11, Ecovacs Deebot N79, N79S & M81 Pro,
+//                     amarey A800.
+// Their "Max" button, where there is one, uses command 0x13 instead of 0x1E.
 
 #include "IRrecv.h"
 #include "IRsend.h"

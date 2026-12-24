@@ -627,8 +627,6 @@ uint16_t IRsend::defaultBits(const decode_type_t protocol) {
       return 8;
     case WOWWEE:
       return 11;
-    case EUFY:
-      return kEufyBits;
     case RC5:
     case SYMPHONY:
       return 12;
@@ -687,6 +685,8 @@ uint16_t IRsend::defaultBits(const decode_type_t protocol) {
       return kCarrierAc40Bits;  // 40
     case DOSHISHA:
       return kDoshishaBits;  // 40
+    case EUFY:
+      return kEufyBits;  // 40
     case SANYO_LC7461:
       return kSanyoLC7461Bits;  // 42
     case COOLIX48:
