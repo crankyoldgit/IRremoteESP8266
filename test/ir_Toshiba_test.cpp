@@ -582,6 +582,22 @@ TEST(TestToshibaACClass, toCommon) {
   ASSERT_EQ(-1, ac.toCommon().clock);
 }
 
+// For https://github.com/crankyoldgit/IRremoteESP8266/issues/2310
+TEST(TestToshibaACClass, toCommonSwingToggle) {
+  IRToshibaAC ac(kGpioUnused);
+  const uint8_t swingToggleState[kToshibaACStateLengthShort] = {
+      0xF2, 0x0D, 0x01, 0xFE, 0x21, 0x04, 0x25};
+  ac.setRaw(swingToggleState, kToshibaACStateLengthShort);
+  // No previous state, so assume the swing was off.
+  EXPECT_EQ(stdAc::swingv_t::kAuto, ac.toCommon().swingv);
+  // With a previous state, the swing should be toggled.
+  stdAc::state_t prev{};
+  prev.swingv = stdAc::swingv_t::kOff;
+  EXPECT_EQ(stdAc::swingv_t::kAuto, ac.toCommon(&prev).swingv);
+  prev.swingv = stdAc::swingv_t::kAuto;
+  EXPECT_EQ(stdAc::swingv_t::kOff, ac.toCommon(&prev).swingv);
+}
+
 // Tests for CarrierAc2
 /// Decode a "real" long example message.
 TEST(TestDecodeToshibaAC, RealLongExample) {
