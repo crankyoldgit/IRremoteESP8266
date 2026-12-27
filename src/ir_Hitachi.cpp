@@ -1812,6 +1812,7 @@ uint8_t IRHitachiAc296::getMode(void) const { return _.Mode; }
 /// @param[in] mode The desired operating mode.
 void IRHitachiAc296::setMode(const uint8_t mode) {
   switch (mode) {
+    case kHitachiAc296Fan:
     case kHitachiAc296Heat:
     case kHitachiAc296Cool:
     case kHitachiAc296Dehumidify:
@@ -1833,6 +1834,7 @@ uint8_t IRHitachiAc296::convertMode(const stdAc::opmode_t mode) {
     case stdAc::opmode_t::kCool: return kHitachiAc296Cool;
     case stdAc::opmode_t::kHeat: return kHitachiAc296Heat;
     case stdAc::opmode_t::kDry:  return kHitachiAc296Dehumidify;
+    case stdAc::opmode_t::kFan:  return kHitachiAc296Fan;
     default:                     return kHitachiAc296Auto;
   }
 }
@@ -1847,6 +1849,7 @@ stdAc::opmode_t IRHitachiAc296::toCommonMode(const uint8_t mode) {
     case kHitachiAc296Heat:              return stdAc::opmode_t::kHeat;
     case kHitachiAc296AutoDehumidifying:
     case kHitachiAc296Dehumidify:        return stdAc::opmode_t::kDry;
+    case kHitachiAc296Fan:               return stdAc::opmode_t::kFan;
     default:                             return stdAc::opmode_t::kAuto;
   }
 }
@@ -1865,6 +1868,7 @@ void IRHitachiAc296::setTemp(const uint8_t celsius) {
     temp = std::min(temp, kHitachiAc296MaxTemp);
     temp = std::max(temp, kHitachiAc296MinTemp);
   }
+  _.raw[13] = 0;  // Clear any auto mode offset stored below the temp bits.
   _.Temp = temp;
 }
 
@@ -1954,8 +1958,8 @@ String IRHitachiAc296::toString(void) const {
   result.reserve(70);  // Reserve some heap for the string to reduce fragging.
   result += addBoolToString(_.Power, kPowerStr, false);
   result += addModeToString(_.Mode, kHitachiAc296Auto, kHitachiAc296Cool,
-                            kHitachiAc296Heat, kHitachiAc1Dry,
-                            kHitachiAc296Auto);
+                            kHitachiAc296Heat, kHitachiAc296Dehumidify,
+                            kHitachiAc296Fan);
   result += addTempToString(getTemp());
   result += addFanToString(_.Fan, kHitachiAc296FanHigh, kHitachiAc296FanLow,
                            kHitachiAc296FanAuto, kHitachiAc296FanSilent,
