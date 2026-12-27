@@ -6,6 +6,7 @@
 
 // Supports:
 //   Brand: Voltas,  Model: 122LZF 4011252 Window A/C
+//   Brand: Voltas,  Model: 123V CAL 4503745 Split A/C (123V CAL)
 //
 // Ref: https://docs.google.com/spreadsheets/d/1zzDEUQ52y7MZ7_xCU3pdjdqbRXOwZLsbTGvKWcicqCI/
 // Ref: https://www.corona.co.jp/box/download.php?id=145060636229
@@ -62,7 +63,8 @@ union VoltasProtocol {
     uint8_t OnTimerHrs     :4;  // (Nr of Hours + 1) % 12.
     uint8_t OffTimerHrs    :4;  // (Nr of Hours + 1) % 12.
     // Byte 8
-    uint8_t                :5;  // Typically 0b00000
+    uint8_t                :4;  // Typically 0b0000
+    uint8_t SwingHBit      :1;  // Only used by the 123V CAL model.
     uint8_t Light          :1;
     uint8_t OffTimerEnable :1;
     uint8_t OnTimerEnable  :1;

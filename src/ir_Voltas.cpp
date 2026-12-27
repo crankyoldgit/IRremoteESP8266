@@ -117,7 +117,10 @@ voltas_ac_remote_model_t IRVoltas::getModel(const bool raw) const {
   if (raw) {
     switch (_.SwingHChange) {
       case kVoltasSwingHNoChange:
-        return voltas_ac_remote_model_t::kVoltas122LZF;
+        // Only the 123V CAL is known to use this bit. When it is off, the
+        // message can't be told apart from a 122LZF's.
+        return _.SwingHBit ? voltas_ac_remote_model_t::kVoltas123VCAL
+                           : voltas_ac_remote_model_t::kVoltas122LZF;
       default:
         return voltas_ac_remote_model_t::kVoltasUnknown;
     }
@@ -131,6 +134,11 @@ voltas_ac_remote_model_t IRVoltas::getModel(const bool raw) const {
 void IRVoltas::setModel(const voltas_ac_remote_model_t model) {
   switch (model) {
     case voltas_ac_remote_model_t::kVoltas122LZF:
+      _model = model;
+      setSwingHChange(false);
+      _.SwingHBit = false;
+      break;
+    case voltas_ac_remote_model_t::kVoltas123VCAL:
       _model = model;
       setSwingHChange(false);
       break;
@@ -321,6 +329,9 @@ void IRVoltas::setSwingH(const bool on) {
   switch (_model) {
     case voltas_ac_remote_model_t::kVoltas122LZF:
       break;  // unsupported on these models.
+    case voltas_ac_remote_model_t::kVoltas123VCAL:
+      _.SwingHBit = on;
+      break;
     default:
       _.SwingH = on;
       setSwingHChange(true);
@@ -333,6 +344,8 @@ bool IRVoltas::getSwingH(void) const {
   switch (_model) {
     case voltas_ac_remote_model_t::kVoltas122LZF:
       return false;  // unsupported on these models.
+    case voltas_ac_remote_model_t::kVoltas123VCAL:
+      return _.SwingHBit;
     default:
       return _.SwingH;
   }
@@ -471,8 +484,9 @@ stdAc::state_t IRVoltas::toCommon(const stdAc::state_t *prev) {
   result.degrees = getTemp();
   result.fanspeed = toCommonFanSpeed(_.FanSpeed);
   result.swingv = getSwingV() ? stdAc::swingv_t::kAuto : stdAc::swingv_t::kOff;
-  if (getSwingHChange())
-    result.swingh = _.SwingH ? stdAc::swingh_t::kAuto : stdAc::swingh_t::kOff;
+  if (getSwingHChange() || _model == voltas_ac_remote_model_t::kVoltas123VCAL)
+    result.swingh = getSwingH() ? stdAc::swingh_t::kAuto
+                                : stdAc::swingh_t::kOff;
   result.turbo = _.Turbo;
   result.econo = _.Econo;
   result.light = _.Light;
@@ -499,8 +513,8 @@ String IRVoltas::toString() {
   result += addFanToString(_.FanSpeed, kVoltasFanHigh, kVoltasFanLow,
                            kVoltasFanAuto, kVoltasFanAuto, kVoltasFanMed);
   result += addBoolToString(getSwingV(), kSwingVStr);
-  if (getSwingHChange())
-    result += addBoolToString(_.SwingH, kSwingHStr);
+  if (getSwingHChange() || _model == voltas_ac_remote_model_t::kVoltas123VCAL)
+    result += addBoolToString(getSwingH(), kSwingHStr);
   else
     result += addLabeledString(kNAStr, kSwingHStr);
   result += addBoolToString(_.Turbo, kTurboStr);

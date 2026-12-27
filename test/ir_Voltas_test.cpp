@@ -423,3 +423,105 @@ TEST(TestVoltasClass, Timers) {
     "Light: Off, Sleep: Off, On Timer: Off, Off Timer: 23:58",
     ac.toString());
 }
+
+// Real captures from the remote of a Voltas 123V CAL (4503745) split A/C.
+TEST(TestVoltasClass, Model123VCAL) {
+  IRVoltas ac(kGpioUnused);
+  const uint8_t swingh_on[kVoltasStateLength] = {
+      0x33, 0xE8, 0x87, 0x1A, 0x3B, 0x3B, 0x3B, 0x11, 0x10, 0x71};
+  const uint8_t swingh_off[kVoltasStateLength] = {
+      0x33, 0xE8, 0x87, 0x1A, 0x3B, 0x3B, 0x3B, 0x11, 0x00, 0x81};
+  ac.setRaw(swingh_on);
+  EXPECT_EQ(voltas_ac_remote_model_t::kVoltas123VCAL, ac.getModel());
+  EXPECT_TRUE(ac.getSwingH());
+  EXPECT_FALSE(ac.getSwingHChange());
+  EXPECT_EQ(stdAc::swingh_t::kAuto, ac.toCommon().swingh);
+  EXPECT_EQ(
+      "Model: 2 (123V CAL), Power: On, Mode: 8 (Cool), Temp: 26C, "
+      "Fan: 7 (Auto), Swing(V): On, Swing(H): On, Turbo: Off, Econo: Off, "
+      "WiFi: Off, Light: Off, Sleep: Off, On Timer: Off, Off Timer: Off",
+      ac.toString());
+
+  // Changing the setting should produce exactly what the remote sends.
+  ac.setSwingH(false);
+  EXPECT_FALSE(ac.getSwingH());
+  EXPECT_EQ(stdAc::swingh_t::kOff, ac.toCommon().swingh);
+  EXPECT_STATE_EQ(swingh_off, ac.getRaw(), kVoltasBits);
+  ac.setSwingH(true);
+  EXPECT_STATE_EQ(swingh_on, ac.getRaw(), kVoltasBits);
+
+  // With Swing(H) off the message is the same as a 122LZF's.
+  ac.setRaw(swingh_off);
+  EXPECT_EQ(voltas_ac_remote_model_t::kVoltas122LZF, ac.getModel());
+  EXPECT_FALSE(ac.getSwingH());
+  // The model can be selected explicitly.
+  ac.setModel(voltas_ac_remote_model_t::kVoltas123VCAL);
+  ac.setSwingH(true);
+  EXPECT_STATE_EQ(swingh_on, ac.getRaw(), kVoltasBits);
+
+  // The 122LZF never sends the Swing(H) bit.
+  ac.setModel(voltas_ac_remote_model_t::kVoltas122LZF);
+  EXPECT_STATE_EQ(swingh_off, ac.getRaw(), kVoltasBits);
+}
+
+// Timers as sent by the 123V CAL's remote.
+TEST(TestVoltasClass, Timers123VCAL) {
+  IRVoltas ac(kGpioUnused);
+  const uint8_t off_13hrs[kVoltasStateLength] = {
+      0x33, 0x48, 0x87, 0x18, 0x3B, 0xBB, 0x3B, 0x11, 0x50, 0x53};
+  ac.setRaw(off_13hrs);
+  EXPECT_EQ(
+      "Model: 2 (123V CAL), Power: On, Mode: 8 (Cool), Temp: 24C, "
+      "Fan: 2 (Medium), Swing(V): On, Swing(H): On, Turbo: Off, Econo: Off, "
+      "WiFi: Off, Light: Off, Sleep: Off, On Timer: Off, Off Timer: 12:59",
+      ac.toString());
+  const uint8_t on_3hrs[kVoltasStateLength] = {
+      0x33, 0x48, 0x07, 0x18, 0x3B, 0xBB, 0x3B, 0x13, 0x90, 0x91};
+  ac.setRaw(on_3hrs);
+  EXPECT_EQ(
+      "Model: 2 (123V CAL), Power: Off, Mode: 8 (Cool), Temp: 24C, "
+      "Fan: 2 (Medium), Swing(V): On, Swing(H): On, Turbo: Off, Econo: Off, "
+      "WiFi: Off, Light: Off, Sleep: Off, On Timer: 02:59, Off Timer: Off",
+      ac.toString());
+}
+
+// Decode a real raw capture: Cool, 26C, Auto fan, Swing(V) & Swing(H) on.
+TEST(TestDecodeVoltas, RealExample123VCAL) {
+  IRsendTest irsend(kGpioUnused);
+  IRrecv irrecv(kGpioUnused);
+  const uint16_t rawData[161] = {
+      1044, 548, 1044, 544, 1048, 2524, 1048, 2524, 1048, 544, 1048, 544, 1044,
+      2528, 1044, 2528, 1044, 2528, 1044, 2528, 1048, 2524, 1048, 544, 1044,
+      2528, 1048, 544, 1044, 544, 1048, 544, 1048, 2524, 1048, 544, 1048, 544,
+      1048, 540, 1044, 2532, 1048, 2524, 1048, 2524, 1048, 2524, 1048, 544,
+      1048, 540, 1052, 540, 1048, 2524, 1048, 2524, 1048, 544, 1048, 2524,
+      1048, 544, 1048, 540, 1052, 540, 1052, 2520, 1052, 2520, 1052, 2524,
+      1048, 540, 1052, 2520, 1052, 2520, 1052, 540, 1052, 540, 1076, 2496,
+      1076, 2496, 1076, 2496, 1080, 512, 1076, 2496, 1080, 2492, 1080, 512,
+      1080, 536, 1056, 2488, 1108, 2464, 1108, 2468, 1104, 512, 1076, 2468,
+      1104, 2468, 1104, 512, 1076, 516, 1076, 512, 1076, 2472, 1100, 516, 1048,
+      544, 1048, 540, 1048, 2500, 1072, 520, 1068, 520, 1072, 520, 1068, 2504,
+      1072, 516, 1072, 520, 1068, 524, 1064, 524, 1044, 548, 1068, 2504, 1044,
+      2528, 1044, 548, 1040, 2532, 1040, 548, 1044, 548, 1040, 2532, 1040};
+  const uint8_t expected[kVoltasStateLength] = {
+      0x33, 0xE8, 0x8F, 0x1A, 0x3B, 0x3B, 0x3B, 0x11, 0x10, 0x69};
+  irsend.begin();
+  irsend.reset();
+  irsend.sendRaw(rawData, 161, 38000);
+  irsend.makeDecodeResult();
+  ASSERT_TRUE(irrecv.decode(&irsend.capture));
+  ASSERT_EQ(decode_type_t::VOLTAS, irsend.capture.decode_type);
+  ASSERT_EQ(kVoltasBits, irsend.capture.bits);
+  EXPECT_STATE_EQ(expected, irsend.capture.state, irsend.capture.bits);
+  stdAc::state_t result, prev;
+  ASSERT_TRUE(IRAcUtils::decodeToState(&irsend.capture, &result, &prev));
+  EXPECT_EQ(stdAc::swingh_t::kAuto, result.swingh);
+}
+
+TEST(TestVoltasClass, ModelNames) {
+  EXPECT_EQ("123V CAL",
+            irutils::modelToStr(decode_type_t::VOLTAS,
+                                voltas_ac_remote_model_t::kVoltas123VCAL));
+  EXPECT_EQ(voltas_ac_remote_model_t::kVoltas123VCAL,
+            IRac::strToModel("123V CAL"));
+}
