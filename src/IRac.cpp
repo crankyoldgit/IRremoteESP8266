@@ -4053,6 +4053,8 @@ int16_t IRac::strToModel(const char *str, const int16_t def) {
   // Voltas A/C models
   } else if (!STRCASECMP(str, k122lzfStr)) {
     return voltas_ac_remote_model_t::kVoltas122LZF;
+  } else if (!STRCASECMP(str, k123vcalStr)) {
+    return voltas_ac_remote_model_t::kVoltas123VCAL;
   // Whirlpool A/C models
   } else if (!STRCASECMP(str, kDg11j13aStr) ||
              !STRCASECMP(str, kDg11j104Str)) {

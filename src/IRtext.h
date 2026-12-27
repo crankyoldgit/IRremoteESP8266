@@ -26,6 +26,7 @@ extern const char kTimeSep;
 extern IRTEXT_CONST_PTR(k0Str);
 extern IRTEXT_CONST_PTR(k10CHeatStr);
 extern IRTEXT_CONST_PTR(k122lzfStr);
+extern IRTEXT_CONST_PTR(k123vcalStr);
 extern IRTEXT_CONST_PTR(k1Str);
 extern IRTEXT_CONST_PTR(k3DStr);
 extern IRTEXT_CONST_PTR(k6thSenseStr);

@@ -219,6 +219,7 @@ enum tcl_ac_remote_model_t {
 enum voltas_ac_remote_model_t {
   kVoltasUnknown = 0,  // Full Function
   kVoltas122LZF = 1,   // (1) 122LZF (No SwingH support) (Default)
+  kVoltas123VCAL = 2,  // (2) 123V CAL (SwingH is a bit in Byte 8)
 };
 
 /// Whirlpool A/C model numbers

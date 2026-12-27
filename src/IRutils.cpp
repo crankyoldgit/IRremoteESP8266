@@ -685,8 +685,9 @@ String modelToStr(const decode_type_t protocol, const int16_t model) {
       break;
     case decode_type_t::VOLTAS:
       switch (model) {
-        case voltas_ac_remote_model_t::kVoltas122LZF: return k122lzfStr;
-        default:                                      return kUnknownStr;
+        case voltas_ac_remote_model_t::kVoltas122LZF:  return k122lzfStr;
+        case voltas_ac_remote_model_t::kVoltas123VCAL: return k123vcalStr;
+        default:                                       return kUnknownStr;
       }
       break;
     case decode_type_t::WHIRLPOOL_AC:

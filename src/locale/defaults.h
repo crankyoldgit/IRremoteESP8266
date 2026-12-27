@@ -719,6 +719,9 @@ D_STR_INDIRECT " " D_STR_MODE
 #ifndef D_STR_122LZF
 #define D_STR_122LZF "122LZF"
 #endif  // D_STR_122LZF
+#ifndef D_STR_123VCAL
+#define D_STR_123VCAL "123V CAL"
+#endif  // D_STR_123VCAL
 #ifndef D_STR_DG11J13A
 #define D_STR_DG11J13A "DG11J13A"
 #endif  // D_STR_DG11J13A
