@@ -26,6 +26,7 @@
 //   Brand: Hitachi,  Model: RAK-25NH5 A/C (HITACHI_AC264)
 //   Brand: Hitachi,  Model: RAR-3U3 remote (HITACHI_AC296)
 //   Brand: Hitachi,  Model: RAS-70YHA3 A/C (HITACHI_AC296)
+//   Brand: Hitachi,  Model: RSNG318HDEAZ2 A/C (HITACHI_AC296)
 
 #ifndef IR_HITACHI_H_
 #define IR_HITACHI_H_
@@ -304,9 +305,8 @@ union HitachiAC296Protocol{
     // Byte 0~12
     uint8_t pad0[13];
     // Byte 13
-    uint8_t                    :2;
-    uint8_t Temp               :5;  // LSB
-    uint8_t                    :1;
+    uint8_t                    :2;  // Auto mode's temp offset uses these too.
+    uint8_t Temp               :6;  // LSB
     uint8_t                    :8;
     // Byte 15~16
     uint8_t                    :8;
@@ -344,6 +344,7 @@ union HitachiAC296Protocol{
 };
 
 // Mode & Fan
+const uint8_t kHitachiAc296Fan                 = 0b0001;
 const uint8_t kHitachiAc296Cool                = 0b0011;
 const uint8_t kHitachiAc296DryCool             = 0b0100;
 const uint8_t kHitachiAc296Dehumidify          = 0b0101;
@@ -361,7 +362,7 @@ const uint8_t kHitachiAc296FanAuto   = 0b101;
 
 const uint8_t kHitachiAc296TempAuto = 1;  // Special value for "Auto" op mode.
 const uint8_t kHitachiAc296MinTemp  = 16;
-const uint8_t kHitachiAc296MaxTemp  = 31;  // Max value you can store in 5 bits.
+const uint8_t kHitachiAc296MaxTemp  = 32;
 
 const uint8_t kHitachiAc296PowerOn  = 1;
 const uint8_t kHitachiAc296PowerOff = 0;
