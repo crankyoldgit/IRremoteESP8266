@@ -613,6 +613,65 @@ TEST(TestTcl112AcClass, SendingQuiet) {
       IRAcUtils::resultAcToString(&ac._irsend.capture));
 }
 
+// Ref: https://github.com/crankyoldgit/IRremoteESP8266/issues/2312
+TEST(TestTcl112AcClass, SendingQuietOff) {
+  IRTcl112Ac ac(kGpioUnused);
+  IRrecv capture(kGpioUnused);
+
+  ac.begin();
+  ac.on();
+  ac.setTemp(24);
+  ac.setLight(false);
+  ac.setSwingHorizontal(false);
+  // Simulate a fresh instance that knows the device was in quiet mode.
+  ac.setQuiet(false, true);
+  EXPECT_FALSE(ac.getQuiet());
+  ac.send();
+  ac._irsend.makeDecodeResult();
+  // We are expecting two messages, confirm we got at least that much data.
+  EXPECT_EQ(1 + 228 + 228, ac._irsend.capture.rawlen);
+  // First message should be the special "quiet off" message.
+  EXPECT_TRUE(capture.decode(&ac._irsend.capture));
+  ASSERT_EQ(TCL112AC, ac._irsend.capture.decode_type);
+  ASSERT_EQ(kTcl112AcBits, ac._irsend.capture.bits);
+  ASSERT_EQ(
+      "Model: 1 (TAC09CHSD), Type: 2, Quiet: Off",
+      IRAcUtils::resultAcToString(&ac._irsend.capture));
+  const uint8_t expected_off[kTcl112AcStateLength] = {
+      0x23, 0xCB, 0x26, 0x02, 0x00, 0x40, 0x00,
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x65};
+  EXPECT_STATE_EQ(expected_off, ac._irsend.capture.state,
+                  ac._irsend.capture.bits);
+  // Second message.
+  // TCL112 uses the Mitsubishi112 decoder.
+  // Skip first message.
+  EXPECT_TRUE(capture.decodeMitsubishi112(&ac._irsend.capture, 229));
+  EXPECT_EQ(TCL112AC, ac._irsend.capture.decode_type);
+  EXPECT_EQ(kTcl112AcBits, ac._irsend.capture.bits);
+  ASSERT_EQ(
+      "Model: 1 (TAC09CHSD), Type: 1, Power: On, Mode: 3 (Cool), Temp: 24C, "
+      "Fan: 0 (Auto), Swing(V): 0 (Auto), Swing(H): Off, "
+      "Econo: Off, Health: Off, Turbo: Off, Light: Off, "
+      "On Timer: Off, Off Timer: Off",
+      IRAcUtils::resultAcToString(&ac._irsend.capture));
+
+  // No change in the quiet state should not send a special message.
+  ac._irsend.reset();
+  ac.setQuiet(true, true);
+  EXPECT_TRUE(ac.getQuiet());
+  ac.send();
+  ac._irsend.makeDecodeResult();
+  EXPECT_TRUE(capture.decode(&ac._irsend.capture));
+  ASSERT_EQ(TCL112AC, ac._irsend.capture.decode_type);
+  ASSERT_EQ(kTcl112AcBits, ac._irsend.capture.bits);
+  ASSERT_EQ(
+      "Model: 1 (TAC09CHSD), Type: 1, Power: On, Mode: 3 (Cool), Temp: 24C, "
+      "Fan: 0 (Auto), Swing(V): 0 (Auto), Swing(H): Off, "
+      "Econo: Off, Health: Off, Turbo: Off, Light: Off, "
+      "On Timer: Off, Off Timer: Off",
+      IRAcUtils::resultAcToString(&ac._irsend.capture));
+}
+
 TEST(TestTcl112AcClass, isTcl) {
   const uint8_t tcl_temp16C[kTcl112AcStateLength] = {
       0x23, 0xCB, 0x26, 0x01, 0x00, 0x24, 0x03,

@@ -332,6 +332,14 @@ void IRTcl112Ac::setQuiet(const bool on) {
   if (_.MsgType == kTcl112AcSpecial) _.Quiet = on;
 }
 
+/// Set the Quiet setting of the A/C, and the previous quiet state.
+/// @param[in] on true, the setting is on. false, the setting is off.
+/// @param[in] prev true, the previous quiet setting was on. Otherwise, off.
+void IRTcl112Ac::setQuiet(const bool on, const bool prev) {
+  setQuiet(on);
+  _quiet_prev = prev;
+}
+
 /// Get the Quiet setting of the A/C.
 /// @param[in] def The default value to use if we are not sure.
 /// @return true, the setting is on. false, the setting is off.
