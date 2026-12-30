@@ -1048,6 +1048,68 @@ TEST(TestIRac, Hitachi1) {
   ASSERT_EQ(stdAc::ac_command_t::kControlCommand, r.command);
 }
 
+TEST(TestIRac, Hitachi1FanSpeedInHeatAndFanModes) {
+  IRHitachiAc1 ac(kGpioUnused);
+  IRac irac(kGpioUnused);
+  IRrecv capture(kGpioUnused);
+
+  // Heat mode: High speed should be sent, not locked to Low.
+  irac.hitachi1(&ac,
+                hitachi_ac1_remote_model_t::R_LT0541_HTA_A,  // Model
+                true,                                        // Power
+                false,                                       // Power Toggle
+                stdAc::opmode_t::kHeat,                      // Mode
+                22,                                          // Celsius
+                stdAc::fanspeed_t::kMax,                     // Fan speed
+                stdAc::swingv_t::kOff,                       // Vertical swing
+                stdAc::swingh_t::kOff,                       // Horizontal swing
+                false,                                       // Swing toggle
+                -1);                                         // Sleep
+  EXPECT_EQ(kHitachiAc1FanHigh, ac.getFan());
+  EXPECT_EQ(
+      "Model: 1 (R-LT0541-HTA-A), Power: On, Power Toggle: Off, "
+      "Mode: 9 (Heat), Temp: 22C, Fan: 2 (High), "
+      "Swing(V) Toggle: Off, Swing(V): Off, Swing(H): Off, Sleep: Off, "
+      "On Timer: Off, Off Timer: Off",
+      ac.toString());
+  ac._irsend.makeDecodeResult();
+  EXPECT_TRUE(capture.decode(&ac._irsend.capture));
+  ASSERT_EQ(HITACHI_AC1, ac._irsend.capture.decode_type);
+  ASSERT_EQ(kHitachiAc1Bits, ac._irsend.capture.bits);
+  stdAc::state_t r, p;
+  ASSERT_TRUE(IRAcUtils::decodeToState(&ac._irsend.capture, &r, &p));
+  EXPECT_EQ(stdAc::opmode_t::kHeat, r.mode);
+  EXPECT_EQ(stdAc::fanspeed_t::kMax, r.fanspeed);
+
+  // Fan mode: Medium speed should be sent, not locked to Low.
+  ac._irsend.reset();
+  irac.hitachi1(&ac,
+                hitachi_ac1_remote_model_t::R_LT0541_HTA_A,  // Model
+                true,                                        // Power
+                false,                                       // Power Toggle
+                stdAc::opmode_t::kFan,                       // Mode
+                22,                                          // Celsius
+                stdAc::fanspeed_t::kMedium,                  // Fan speed
+                stdAc::swingv_t::kOff,                       // Vertical swing
+                stdAc::swingh_t::kOff,                       // Horizontal swing
+                false,                                       // Swing toggle
+                -1);                                         // Sleep
+  EXPECT_EQ(kHitachiAc1FanMed, ac.getFan());
+  EXPECT_EQ(
+      "Model: 1 (R-LT0541-HTA-A), Power: On, Power Toggle: Off, "
+      "Mode: 4 (Fan), Temp: 22C, Fan: 4 (Medium), "
+      "Swing(V) Toggle: Off, Swing(V): Off, Swing(H): Off, Sleep: Off, "
+      "On Timer: Off, Off Timer: Off",
+      ac.toString());
+  ac._irsend.makeDecodeResult();
+  EXPECT_TRUE(capture.decode(&ac._irsend.capture));
+  ASSERT_EQ(HITACHI_AC1, ac._irsend.capture.decode_type);
+  ASSERT_EQ(kHitachiAc1Bits, ac._irsend.capture.bits);
+  ASSERT_TRUE(IRAcUtils::decodeToState(&ac._irsend.capture, &r, &p));
+  EXPECT_EQ(stdAc::opmode_t::kFan, r.mode);
+  EXPECT_EQ(stdAc::fanspeed_t::kMedium, r.fanspeed);
+}
+
 TEST(TestIRac, Hitachi264) {
   IRHitachiAc264 ac(kGpioUnused);
   IRac irac(kGpioUnused);

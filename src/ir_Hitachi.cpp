@@ -625,9 +625,12 @@ void IRHitachiAc1::setFan(const uint8_t speed, const bool /*force*/) {
       return;
     case kHitachiAc1Heat:
     case kHitachiAc1Fan:  // Auto speed not allowed in these modes.
-      if (speed == kHitachiAc1FanAuto || _.Fan == kHitachiAc1FanAuto)
+      if (speed != kHitachiAc1FanLow && speed != kHitachiAc1FanMed &&
+          speed != kHitachiAc1FanHigh) {
         _.Fan = kHitachiAc1FanLow;
-      return;
+        return;
+      }
+      break;
   }
 
   switch (speed) {

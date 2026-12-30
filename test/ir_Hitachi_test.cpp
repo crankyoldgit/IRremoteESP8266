@@ -1652,6 +1652,37 @@ TEST(TestIRHitachiAc1Class, SetAndGetFan) {
   EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());
   ac.setFan(kHitachiAc1FanHigh);
   EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());
+
+  // Low, Medium & High are allowed in Heat mode. Auto is not.
+  ac.setMode(kHitachiAc1Auto);
+  EXPECT_EQ(kHitachiAc1FanAuto, ac.getFan());
+  ac.setMode(kHitachiAc1Heat);
+  EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());  // Auto becomes Low.
+  ac.setFan(kHitachiAc1FanHigh);
+  EXPECT_EQ(kHitachiAc1FanHigh, ac.getFan());
+  ac.setFan(kHitachiAc1FanMed);
+  EXPECT_EQ(kHitachiAc1FanMed, ac.getFan());
+  ac.setFan(kHitachiAc1FanLow);
+  EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());
+  ac.setFan(kHitachiAc1FanAuto);
+  EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());
+  ac.setFan(255);
+  EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());
+
+  // Low, Medium & High are allowed in Fan mode. Auto is not.
+  ac.setMode(kHitachiAc1Auto);
+  ac.setMode(kHitachiAc1Fan);
+  EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());  // Auto becomes Low.
+  ac.setFan(kHitachiAc1FanMed);
+  EXPECT_EQ(kHitachiAc1FanMed, ac.getFan());
+  ac.setFan(kHitachiAc1FanHigh);
+  EXPECT_EQ(kHitachiAc1FanHigh, ac.getFan());
+  ac.setFan(kHitachiAc1FanLow);
+  EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());
+  ac.setFan(kHitachiAc1FanAuto);
+  EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());
+  ac.setFan(0);
+  EXPECT_EQ(kHitachiAc1FanLow, ac.getFan());
 }
 
 TEST(TestIRHitachiAc1Class, HumanReadable) {
