@@ -2215,6 +2215,51 @@ TEST(TestIRac, Tcl112QuietOff) {
             IRAcUtils::resultAcToString(irac._lastDecodeResults.get()));
 }
 
+// Ref: https://github.com/crankyoldgit/IRremoteESP8266/issues/2312
+TEST(TestIRac, Tcl112QuietOffGZ055BE1) {
+  IRTcl112Ac ac(kGpioUnused);
+  IRac irac(kGpioUnused);
+  IRrecv capture(kGpioUnused);
+
+  ac.begin();
+  irac.tcl112(&ac,
+              tcl_ac_remote_model_t::GZ055BE1,  // Model
+              true,                            // Power
+              stdAc::opmode_t::kCool,          // Mode
+              24,                              // Celsius
+              stdAc::fanspeed_t::kLow,         // Fan speed
+              stdAc::swingv_t::kOff,           // Vertical swing
+              stdAc::swingh_t::kOff,           // Horizontal swing
+              false,                           // Quiet (aka. Mute)
+              true,                            // Previous Quiet
+              false,                           // Turbo
+              false,                           // Light
+              false,                           // Econo
+              false);                          // Filter (aka. Health)
+  ac._irsend.makeDecodeResult();
+  // We are expecting two messages from the Quiet transition.
+  EXPECT_EQ(1 + 228 + 228, ac._irsend.capture.rawlen);
+  // First message should be the shared special "quiet off" message.
+  EXPECT_TRUE(capture.decode(&ac._irsend.capture));
+  ASSERT_EQ(TCL112AC, ac._irsend.capture.decode_type);
+  ASSERT_EQ(kTcl112AcBits, ac._irsend.capture.bits);
+  ASSERT_EQ(
+      "Model: 1 (TAC09CHSD), Type: 2, Quiet: Off",
+      IRAcUtils::resultAcToString(&ac._irsend.capture));
+  // Second message: the normal frame must retain the selected GZ055BE1 model.
+  // TCL112 uses the Mitsubishi112 decoder.
+  // Skip first message.
+  EXPECT_TRUE(capture.decodeMitsubishi112(&ac._irsend.capture, 229));
+  ASSERT_EQ(TCL112AC, ac._irsend.capture.decode_type);
+  ASSERT_EQ(kTcl112AcBits, ac._irsend.capture.bits);
+  EXPECT_EQ(0, ac._irsend.capture.state[12] & 0x80);
+  ASSERT_EQ(
+      "Model: 2 (GZ055BE1), Type: 1, Power: On, Mode: 3 (Cool), Temp: 24C, "
+      "Fan: 2 (Low), Swing(V): 0 (Auto), "
+      "On Timer: Off, Off Timer: Off",
+      IRAcUtils::resultAcToString(&ac._irsend.capture));
+}
+
 TEST(TestIRac, Technibel) {
   IRTechnibelAc ac(kGpioUnused);
   IRac irac(kGpioUnused);

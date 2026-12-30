@@ -84,10 +84,8 @@ void IRTcl112Ac::send(const uint16_t repeat) {
     _irsend.sendTcl112Ac(getRaw(), kTcl112AcStateLength, repeat);
     // Now it's been sent, update the quiet previous state.
     _quiet_prev = _quiet;
-    // Restore the old state.
+    // Restore the old state, including its original model bit.
     setRaw(save);
-    // Make sure it looks like a normal TCL mesg if needed.
-    if (_.MsgType == kTcl112AcNormal) _.isTcl = true;
   }
   // Send the normal (type 1) state.
   _irsend.sendTcl112Ac(getRaw(), kTcl112AcStateLength, repeat);
@@ -139,10 +137,10 @@ bool IRTcl112Ac::isTcl(const uint8_t state[]) {
 
 /// Reset the internal state of the emulation. (On, Cool, 24C)
 void IRTcl112Ac::stateReset(void) {
-  // A known good state. (On, Cool, 24C)
+  // A known good state. (On, Cool, 24C, TAC09CHSD/TCL model)
   static const uint8_t reset[kTcl112AcStateLength] = {
       0x23, 0xCB, 0x26, 0x01, 0x00, 0x24, 0x03, 0x07, 0x40, 0x00, 0x00, 0x00,
-      0x00, 0x03};
+      0x80, 0x03};
   std::memcpy(_.raw, reset, kTcl112AcStateLength);
   _quiet = false;
   _quiet_prev = false;
