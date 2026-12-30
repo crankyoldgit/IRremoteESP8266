@@ -2617,7 +2617,7 @@ uint8_t IRDaikin128::convertMode(const stdAc::opmode_t mode) {
   switch (mode) {
     case stdAc::opmode_t::kCool: return kDaikin128Cool;
     case stdAc::opmode_t::kHeat: return kDaikin128Heat;
-    case stdAc::opmode_t::kDry: return kDaikinDry;
+    case stdAc::opmode_t::kDry: return kDaikin128Dry;
     case stdAc::opmode_t::kFan: return kDaikin128Fan;
     default: return kDaikin128Auto;
   }

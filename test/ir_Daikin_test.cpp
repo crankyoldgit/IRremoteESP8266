@@ -2771,6 +2771,32 @@ TEST(TestDaikin128Class, OperatingMode) {
   EXPECT_EQ(kDaikin128Auto, ac.getMode());
 }
 
+// Ensure the stdAc <-> native mode conversions agree with each other.
+TEST(TestDaikin128Class, convertMode) {
+  EXPECT_EQ(kDaikin128Auto, IRDaikin128::convertMode(stdAc::opmode_t::kAuto));
+  EXPECT_EQ(kDaikin128Cool, IRDaikin128::convertMode(stdAc::opmode_t::kCool));
+  EXPECT_EQ(kDaikin128Heat, IRDaikin128::convertMode(stdAc::opmode_t::kHeat));
+  EXPECT_EQ(kDaikin128Dry, IRDaikin128::convertMode(stdAc::opmode_t::kDry));
+  EXPECT_EQ(kDaikin128Fan, IRDaikin128::convertMode(stdAc::opmode_t::kFan));
+
+  // Round-trip each native mode back to its stdAc equivalent.
+  EXPECT_EQ(stdAc::opmode_t::kAuto,
+            IRDaikin128::toCommonMode(IRDaikin128::convertMode(
+                stdAc::opmode_t::kAuto)));
+  EXPECT_EQ(stdAc::opmode_t::kCool,
+            IRDaikin128::toCommonMode(IRDaikin128::convertMode(
+                stdAc::opmode_t::kCool)));
+  EXPECT_EQ(stdAc::opmode_t::kHeat,
+            IRDaikin128::toCommonMode(IRDaikin128::convertMode(
+                stdAc::opmode_t::kHeat)));
+  EXPECT_EQ(stdAc::opmode_t::kDry,
+            IRDaikin128::toCommonMode(IRDaikin128::convertMode(
+                stdAc::opmode_t::kDry)));
+  EXPECT_EQ(stdAc::opmode_t::kFan,
+            IRDaikin128::toCommonMode(IRDaikin128::convertMode(
+                stdAc::opmode_t::kFan)));
+}
+
 TEST(TestDaikin128Class, Quiet) {
   IRDaikin128 ac(kGpioUnused);
   ac.begin();

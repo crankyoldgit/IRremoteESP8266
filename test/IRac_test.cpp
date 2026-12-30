@@ -388,6 +388,42 @@ TEST(TestIRac, Daikin128) {
   ASSERT_EQ(stdAc::ac_command_t::kControlCommand, r.command);
 }
 
+TEST(TestIRac, Daikin128DryMode) {
+  // Ref: https://github.com/crankyoldgit/IRremoteESP8266/issues/2309
+  IRDaikin128 ac(kGpioUnused);
+  IRac irac(kGpioUnused);
+  IRrecv capture(kGpioUnused);
+  const char expected[] =
+      "Power Toggle: On, Mode: 1 (Dry), Temp: 25C, Fan: 2 (High), "
+      "Powerful: Off, Quiet: Off, Swing(V): On, Sleep: Off, Econo: Off, "
+      "Clock: 00:00, On Timer: Off, On Timer: 00:00, "
+      "Off Timer: Off, Off Timer: 00:00, Light Toggle: 0 (Off)";
+
+  ac.begin();
+  irac.daikin128(&ac,
+                 true,                        // Power
+                 stdAc::opmode_t::kDry,       // Mode
+                 25,                          // Celsius
+                 stdAc::fanspeed_t::kHigh,    // Fan speed
+                 stdAc::swingv_t::kAuto,      // Vertical swing
+                 false,                       // Quiet
+                 false,                       // Turbo
+                 false,                       // Light
+                 false,                       // Econo
+                 -1,                          // Sleep
+                 -1);                         // Clock
+  ASSERT_EQ(expected, ac.toString());
+  ac._irsend.makeDecodeResult();
+  EXPECT_TRUE(capture.decode(&ac._irsend.capture));
+  ASSERT_EQ(DAIKIN128, ac._irsend.capture.decode_type);
+  ASSERT_EQ(kDaikin128Bits, ac._irsend.capture.bits);
+  ASSERT_EQ(expected, IRAcUtils::resultAcToString(&ac._irsend.capture));
+  stdAc::state_t r, p;
+  ASSERT_TRUE(IRAcUtils::decodeToState(&ac._irsend.capture, &r, &p));
+  ASSERT_EQ(stdAc::ac_command_t::kControlCommand, r.command);
+  ASSERT_EQ(stdAc::opmode_t::kDry, r.mode);
+}
+
 TEST(TestIRac, Daikin152) {
   IRDaikin152 ac(kGpioUnused);
   IRac irac(kGpioUnused);
