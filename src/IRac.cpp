@@ -2528,6 +2528,7 @@ void IRac::sharp(IRSharpAc *ac, const sharp_ac_remote_model_t model,
 /// @param[in] swingv The vertical swing setting.
 /// @param[in] swingh The horizontal swing setting.
 /// @param[in] quiet Run the device in quiet/silent mode.
+/// @param[in] quiet_prev The device's previous quiet/silent mode.
 /// @param[in] turbo Run the device in turbo/powerful mode.
 /// @param[in] light Turn on the LED/Display mode.
 /// @param[in] econo Run the device in economical mode.
@@ -2536,8 +2537,8 @@ void IRac::tcl112(IRTcl112Ac *ac, const tcl_ac_remote_model_t model,
                   const bool on, const stdAc::opmode_t mode,
                   const float degrees, const stdAc::fanspeed_t fan,
                   const stdAc::swingv_t swingv, const stdAc::swingh_t swingh,
-                  const bool quiet, const bool turbo, const bool light,
-                  const bool econo, const bool filter) {
+                  const bool quiet, const bool quiet_prev, const bool turbo,
+                  const bool light, const bool econo, const bool filter) {
   ac->begin();
   ac->setModel(model);
   ac->setPower(on);
@@ -2546,7 +2547,7 @@ void IRac::tcl112(IRTcl112Ac *ac, const tcl_ac_remote_model_t model,
   ac->setFan(ac->convertFan(fan));
   ac->setSwingVertical(ac->convertSwingV(swingv));
   ac->setSwingHorizontal(swingh != stdAc::swingh_t::kOff);
-  ac->setQuiet(quiet);
+  ac->setQuiet(quiet, quiet_prev);
   ac->setTurbo(turbo);
   ac->setLight(light);
   ac->setEcono(econo);
@@ -3097,6 +3098,15 @@ bool IRac::sendAc(const decode_type_t vendor, const int16_t model,
   initState(&to_send, vendor, model, power, mode, degrees, celsius, fan, swingv,
             swingh, quiet, turbo, econo, light, filter, clean, beep, sleep,
             clock);
+#if (SEND_TCL112AC || SEND_TEKNOPOINT)
+  if (vendor == TCL112AC || vendor == TEKNOPOINT) {
+    // A stateless send has no previous quiet state. Assume quiet was off so
+    // that a request to turn quiet on still sends the special message.
+    stdAc::state_t prev = to_send;
+    prev.quiet = false;
+    return this->sendAc(to_send, &prev);
+  }
+#endif  // (SEND_TCL112AC || SEND_TEKNOPOINT)
   return this->sendAc(to_send, &to_send);
 }
 
@@ -3662,9 +3672,15 @@ bool IRac::sendAc(const stdAc::state_t desired, const stdAc::state_t *prev) {
       tcl_ac_remote_model_t model = (tcl_ac_remote_model_t)send.model;
       if (send.protocol == decode_type_t::TEKNOPOINT)
         model = tcl_ac_remote_model_t::GZ055BE1;
+      // TCL112AC only sends the special "quiet" message when the setting
+      // changes. Use the previous state if it is for the same device type.
+      const bool quiet_prev =
+          (prev != NULL && prev->protocol == send.protocol &&
+           prev->model == send.model) ? prev->quiet : false;
       tcl112(&ac, model, send.power, send.mode,
              degC, send.fanspeed, send.swingv, send.swingh, send.quiet,
-             send.turbo, send.light, send.econo, send.filter);
+             quiet_prev, send.turbo, send.light, send.econo, send.filter);
+      OUTPUT_DECODE_RESULTS_FOR_UT(ac);
       break;
     }
 #endif  // (SEND_TCL112AC || SEND_TEKNOPOINT)

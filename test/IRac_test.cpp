@@ -1,5 +1,6 @@
 // Copyright 2019-2021 David Conran
 
+#include <memory>
 #include <string>
 #include "ir_Airton.h"
 #include "ir_Airwell.h"
@@ -2084,6 +2085,7 @@ TEST(TestIRac, Tcl112) {
               stdAc::swingv_t::kOff,             // Vertical swing
               stdAc::swingh_t::kAuto,            // Horizontal swing
               false,                             // Quiet (aka. Mute)
+              false,                             // Previous Quiet
               false,                             // Turbo
               true,                              // Light
               true,                              // Econo
@@ -2108,6 +2110,7 @@ TEST(TestIRac, Tcl112) {
               stdAc::swingv_t::kOff,             // Vertical swing
               stdAc::swingh_t::kAuto,            // Horizontal swing
               true,                              // Quiet (aka. Mute)
+              false,                             // Previous Quiet
               false,                             // Turbo
               true,                              // Light
               true,                              // Econo
@@ -2125,6 +2128,136 @@ TEST(TestIRac, Tcl112) {
   ASSERT_EQ(TCL112AC, ac._irsend.capture.decode_type);
   ASSERT_EQ(kTcl112AcBits, ac._irsend.capture.bits);
   ASSERT_EQ(expected, IRAcUtils::resultAcToString(&ac._irsend.capture));
+}
+
+// Ref: https://github.com/crankyoldgit/IRremoteESP8266/issues/2312
+TEST(TestIRac, Tcl112QuietOff) {
+  IRac irac(kGpioUnused);
+  auto capture = std::make_shared<IRrecv>(kGpioUnused);
+  irac._utReceiver = capture;
+
+  stdAc::state_t prev = {};
+  prev.protocol = decode_type_t::TCL112AC;
+  prev.model = tcl_ac_remote_model_t::TAC09CHSD;
+  prev.power = true;
+  prev.mode = stdAc::opmode_t::kCool;
+  prev.degrees = 24;
+  prev.celsius = true;
+  prev.fanspeed = stdAc::fanspeed_t::kAuto;
+  prev.swingv = stdAc::swingv_t::kAuto;
+  prev.swingh = stdAc::swingh_t::kOff;
+  prev.quiet = true;
+  prev.turbo = false;
+  prev.econo = false;
+  prev.light = false;
+  prev.filter = false;
+
+  // Turning Quiet off must send the special "quiet off" message.
+  stdAc::state_t next = prev;
+  next.quiet = false;
+  ASSERT_TRUE(irac.sendAc(next, &prev));
+  ASSERT_NE(nullptr, irac._lastDecodeResults);
+  EXPECT_EQ(TCL112AC, irac._lastDecodeResults->decode_type);
+  EXPECT_EQ(kTcl112AcBits, irac._lastDecodeResults->bits);
+  EXPECT_EQ("Model: 1 (TAC09CHSD), Type: 2, Quiet: Off",
+            IRAcUtils::resultAcToString(irac._lastDecodeResults.get()));
+  stdAc::state_t r = {};
+  ASSERT_TRUE(IRAcUtils::decodeToState(irac._lastDecodeResults.get(), &r,
+                                       &prev));
+  EXPECT_EQ(decode_type_t::TCL112AC, r.protocol);
+  EXPECT_EQ(tcl_ac_remote_model_t::TAC09CHSD, r.model);
+  EXPECT_FALSE(r.quiet);
+
+  // Turning Quiet on from off must still send the special "quiet on" message.
+  prev = next;
+  next.quiet = true;
+  ASSERT_TRUE(irac.sendAc(next, &prev));
+  ASSERT_NE(nullptr, irac._lastDecodeResults);
+  EXPECT_EQ(TCL112AC, irac._lastDecodeResults->decode_type);
+  EXPECT_EQ("Model: 1 (TAC09CHSD), Type: 2, Quiet: On",
+            IRAcUtils::resultAcToString(irac._lastDecodeResults.get()));
+
+  // Teknopoint uses the same protocol with a different model.
+  prev.protocol = decode_type_t::TEKNOPOINT;
+  prev.model = tcl_ac_remote_model_t::GZ055BE1;
+  prev.quiet = true;
+  next = prev;
+  next.quiet = false;
+  ASSERT_TRUE(irac.sendAc(next, &prev));
+  ASSERT_NE(nullptr, irac._lastDecodeResults);
+  EXPECT_EQ(TCL112AC, irac._lastDecodeResults->decode_type);
+  // Note: the special quiet message is a shared fixed frame, so it reports
+  // the default TCL model.
+  EXPECT_EQ("Model: 1 (TAC09CHSD), Type: 2, Quiet: Off",
+            IRAcUtils::resultAcToString(irac._lastDecodeResults.get()));
+
+  // The stateless sendAc() overload has no previous state; turning quiet on
+  // must still send the special "quiet on" message.
+  ASSERT_TRUE(irac.sendAc(decode_type_t::TCL112AC,
+                          tcl_ac_remote_model_t::TAC09CHSD,  // Model
+                          true,                              // Power
+                          stdAc::opmode_t::kCool,            // Mode
+                          24,                                // Degrees
+                          true,                              // Celsius
+                          stdAc::fanspeed_t::kAuto,          // Fan
+                          stdAc::swingv_t::kAuto,            // Swing(V)
+                          stdAc::swingh_t::kOff,             // Swing(H)
+                          true,                              // Quiet
+                          false,                             // Turbo
+                          false,                             // Econo
+                          false,                             // Light
+                          false,                             // Filter
+                          false,                             // Clean
+                          false));                           // Beep
+  ASSERT_NE(nullptr, irac._lastDecodeResults);
+  EXPECT_EQ(TCL112AC, irac._lastDecodeResults->decode_type);
+  EXPECT_EQ("Model: 1 (TAC09CHSD), Type: 2, Quiet: On",
+            IRAcUtils::resultAcToString(irac._lastDecodeResults.get()));
+}
+
+// Ref: https://github.com/crankyoldgit/IRremoteESP8266/issues/2312
+TEST(TestIRac, Tcl112QuietOffGZ055BE1) {
+  IRTcl112Ac ac(kGpioUnused);
+  IRac irac(kGpioUnused);
+  IRrecv capture(kGpioUnused);
+
+  ac.begin();
+  irac.tcl112(&ac,
+              tcl_ac_remote_model_t::GZ055BE1,  // Model
+              true,                            // Power
+              stdAc::opmode_t::kCool,          // Mode
+              24,                              // Celsius
+              stdAc::fanspeed_t::kLow,         // Fan speed
+              stdAc::swingv_t::kOff,           // Vertical swing
+              stdAc::swingh_t::kOff,           // Horizontal swing
+              false,                           // Quiet (aka. Mute)
+              true,                            // Previous Quiet
+              false,                           // Turbo
+              false,                           // Light
+              false,                           // Econo
+              false);                          // Filter (aka. Health)
+  ac._irsend.makeDecodeResult();
+  // We are expecting two messages from the Quiet transition.
+  EXPECT_EQ(1 + 228 + 228, ac._irsend.capture.rawlen);
+  // First message should be the shared special "quiet off" message.
+  EXPECT_TRUE(capture.decode(&ac._irsend.capture));
+  ASSERT_EQ(TCL112AC, ac._irsend.capture.decode_type);
+  ASSERT_EQ(kTcl112AcBits, ac._irsend.capture.bits);
+  ASSERT_EQ(
+      "Model: 1 (TAC09CHSD), Type: 2, Quiet: Off",
+      IRAcUtils::resultAcToString(&ac._irsend.capture));
+  // Second message: the normal frame must retain the selected GZ055BE1 model.
+  // TCL112 uses the Mitsubishi112 decoder.
+  // Skip first message.
+  EXPECT_TRUE(capture.decodeMitsubishi112(&ac._irsend.capture, 229));
+  ASSERT_EQ(TCL112AC, ac._irsend.capture.decode_type);
+  ASSERT_EQ(kTcl112AcBits, ac._irsend.capture.bits);
+  EXPECT_EQ(0, ac._irsend.capture.state[12] & 0x80);
+  ASSERT_EQ(
+      "Model: 2 (GZ055BE1), Type: 1, Power: On, Mode: 3 (Cool), Temp: 24C, "
+      "Fan: 2 (Low), Swing(V): 0 (Auto), "
+      "On Timer: Off, Off Timer: Off",
+      IRAcUtils::resultAcToString(&ac._irsend.capture));
 }
 
 TEST(TestIRac, Technibel) {

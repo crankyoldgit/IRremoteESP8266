@@ -169,6 +169,7 @@ class IRTcl112Ac {
   void setTurbo(const bool on);
   bool getTurbo(void) const;
   void setQuiet(const bool on);
+  void setQuiet(const bool on, const bool prev);
   bool getQuiet(const bool def = false) const;
   uint16_t getOnTimer(void) const;
   void setOnTimer(const uint16_t mins);
