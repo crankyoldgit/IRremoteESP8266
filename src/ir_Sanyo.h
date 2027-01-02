@@ -6,7 +6,7 @@
 /// Sanyo SA 8650B originally added from
 ///   https://github.com/shirriff/Arduino-IRremote/
 /// @see https://github.com/z3t0/Arduino-IRremote/blob/master/ir_Sanyo.cpp
-/// @see http://pdf.datasheetcatalog.com/datasheet/sanyo/LC7461.pdf
+/// @see https://datasheets.pro/pdf/lc7461
 /// @see https://github.com/marcosamarinho/IRremoteESP8266/blob/master/ir_Sanyo.cpp
 /// @see http://slydiman.narod.ru/scr/kb/sanyo.htm
 /// @see https://github.com/crankyoldgit/IRremoteESP8266/issues/1211
