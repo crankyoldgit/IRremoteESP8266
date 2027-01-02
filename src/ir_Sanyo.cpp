@@ -8,7 +8,7 @@
 /// Sanyo SA 8650B originally added from
 ///   https://github.com/shirriff/Arduino-IRremote/
 /// @see https://github.com/z3t0/Arduino-IRremote/blob/master/ir_Sanyo.cpp
-/// @see http://pdf.datasheetcatalog.com/datasheet/sanyo/LC7461.pdf
+/// @see https://datasheets.pro/pdf/lc7461
 /// @see https://github.com/marcosamarinho/IRremoteESP8266/blob/master/ir_Sanyo.cpp
 /// @see http://slydiman.narod.ru/scr/kb/sanyo.htm
 /// @see https://github.com/crankyoldgit/IRremoteESP8266/issues/1211
@@ -126,7 +126,7 @@ uint64_t IRsend::encodeSanyoLC7461(uint16_t address, uint8_t command) {
 ///   Repeats are performed similar to the NEC method of sending a special
 ///   repeat message, rather than duplicating the entire message.
 /// @see https://github.com/marcosamarinho/IRremoteESP8266/blob/master/ir_Sanyo.cpp
-/// @see http://pdf.datasheetcatalog.com/datasheet/sanyo/LC7461.pdf
+/// @see https://datasheets.pro/pdf/lc7461
 void IRsend::sendSanyoLC7461(const uint64_t data, const uint16_t nbits,
                              const uint16_t repeat) {
   // This protocol appears to be another 42-bit variant of the NEC protocol.
@@ -150,7 +150,7 @@ void IRsend::sendSanyoLC7461(const uint64_t data, const uint16_t nbits,
 ///   Information for this protocol is available at the Sanyo LC7461 datasheet.
 /// @see http://slydiman.narod.ru/scr/kb/sanyo.htm
 /// @see https://github.com/marcosamarinho/IRremoteESP8266/blob/master/ir_Sanyo.cpp
-/// @see http://pdf.datasheetcatalog.com/datasheet/sanyo/LC7461.pdf
+/// @see https://datasheets.pro/pdf/lc7461
 bool IRrecv::decodeSanyoLC7461(decode_results *results, uint16_t offset,
                                const uint16_t nbits, const bool strict) {
   if (strict && nbits != kSanyoLC7461Bits)
